@@ -1,0 +1,38 @@
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Next.js
+frontend/.next/
+
+# Build files
+backend/dist/
+frontend/dist/
+
+# Environment secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Generated Prisma Client
+backend/generated/
+backend/src/generated/
+
+# AI tool generated files
+backend/.agents/
+backend/.claude/
+backend/.windsurf/
+
+# Logs and coverage
+*.log
+coverage/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+backend/.agents/
+backend/.claude/
+backend/.windsurf/

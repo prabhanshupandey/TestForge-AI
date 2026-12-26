@@ -1,0 +1,29 @@
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Next.js
+frontend/.next/
+
+# Build files
+backend/dist/
+frontend/dist/
+
+# Environment variables
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+**/.env.example
+
+# Generated Prisma Client
+backend/src/generated/
+backend/generated/
+
+# Logs
+*.log
+
+# Coverage
+coverage/
