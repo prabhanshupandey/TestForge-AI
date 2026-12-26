@@ -31,3 +31,15 @@ export const updateProjectSchema = z.object({
     .optional()
     .or(z.literal("")),
 });
+
+export const addProjectMemberSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Please enter a valid email address")
+    .toLowerCase(),
+
+  role: z.enum(["QA", "DEVELOPER"], {
+    message: "Role must be QA or DEVELOPER",
+  }),
+});

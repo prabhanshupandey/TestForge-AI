@@ -7,6 +7,7 @@ import {
   getProjectsController,
   updateProjectController,
   deleteProjectController,
+    addProjectMemberController,
 } from "./project.controller.js";
 
 const router = Router();
@@ -22,5 +23,11 @@ router.put("/:projectId", requireAuth, updateProjectController);
 
 // Delete Project
 router.delete("/:projectId", requireAuth, deleteProjectController);
+// Add Team Member
+router.post(
+  "/:projectId/members",
+  requireAuth,
+  addProjectMemberController
+);
 
 export default router;

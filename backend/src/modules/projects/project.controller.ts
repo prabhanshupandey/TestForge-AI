@@ -3,12 +3,14 @@ import type { Request, Response } from "express";
 import {
   createProjectSchema,
   updateProjectSchema,
+   addProjectMemberSchema,
 } from "./project.validation.js";
 import {
   createProject,
   getUserProjects,
   updateProject,
   deleteProject,
+  addProjectMember,
 } from "./project.service.js";
 
 export async function createProjectController(
@@ -201,3 +203,81 @@ export async function deleteProjectController(
   }
 }
 
+
+
+export async function addProjectMemberController(
+  req: Request,
+  res: Response
+) {
+  try {
+    const validation = addProjectMemberSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: validation.error.issues,
+      });
+    }
+
+    const userId = res.locals.auth?.userId;
+    const projectId = req.params.projectId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
+    if (typeof projectId !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Valid Project ID is required",
+      });
+    }
+
+    const member = await addProjectMember(
+      projectId,
+      userId,
+      validation.data.email,
+      validation.data.role
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: "Team member added successfully",
+      data: member,
+    });
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "PROJECT_NOT_FOUND_OR_FORBIDDEN") {
+        return res.status(404).json({
+          success: false,
+          message: "Project not found or you do not have permission",
+        });
+      }
+
+      if (error.message === "USER_NOT_FOUND") {
+        return res.status(404).json({
+          success: false,
+          message: "User with this email was not found",
+        });
+      }
+
+      if (error.message === "MEMBER_ALREADY_EXISTS") {
+        return res.status(409).json({
+          success: false,
+          message: "User is already a project member",
+        });
+      }
+    }
+
+    console.error("Add project member error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to add team member",
+    });
+  }
+}

@@ -144,3 +144,75 @@ export async function deleteProject(
 
   return true;
 }
+
+
+
+export async function addProjectMember(
+  projectId: string,
+  adminId: string,
+  email: string,
+  role: "QA" | "DEVELOPER"
+) {
+  // Check whether requester is project ADMIN
+  const adminMembership = await prisma.projectMember.findFirst({
+    where: {
+      projectId,
+      userId: adminId,
+      role: "ADMIN",
+    },
+  });
+
+  if (!adminMembership) {
+    throw new Error("PROJECT_NOT_FOUND_OR_FORBIDDEN");
+  }
+
+  // Find user by email
+  const user = await prisma.user.findUnique({
+    where: {
+      email: email.toLowerCase(),
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  });
+
+  if (!user) {
+    throw new Error("USER_NOT_FOUND");
+  }
+
+  // Check existing membership
+  const existingMember = await prisma.projectMember.findUnique({
+    where: {
+      projectId_userId: {
+        projectId,
+        userId: user.id,
+      },
+    },
+  });
+
+  if (existingMember) {
+    throw new Error("MEMBER_ALREADY_EXISTS");
+  }
+
+  // Add member
+  const member = await prisma.projectMember.create({
+    data: {
+      projectId,
+      userId: user.id,
+      role,
+    },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+    },
+  });
+
+  return member;
+}
