@@ -4,6 +4,7 @@ import {
   createProjectSchema,
   updateProjectSchema,
    addProjectMemberSchema,
+   updateProjectMemberRoleSchema,
 } from "./project.validation.js";
 import {
   createProject,
@@ -11,6 +12,9 @@ import {
   updateProject,
   deleteProject,
   addProjectMember,
+    getProjectMembers,
+     updateProjectMemberRole,
+       removeProjectMember,
 } from "./project.service.js";
 
 export async function createProjectController(
@@ -278,6 +282,218 @@ export async function addProjectMemberController(
     return res.status(500).json({
       success: false,
       message: "Failed to add team member",
+    });
+  }
+}
+
+
+export async function getProjectMembersController(
+  req: Request,
+  res: Response
+) {
+  try {
+    const userId = res.locals.auth?.userId;
+    const projectId = req.params.projectId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
+    if (typeof projectId !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Valid Project ID is required",
+      });
+    }
+
+    const members = await getProjectMembers(projectId, userId);
+
+    return res.status(200).json({
+      success: true,
+      message: "Project members fetched successfully",
+      count: members.length,
+      data: members,
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "PROJECT_NOT_FOUND_OR_FORBIDDEN"
+    ) {
+      return res.status(404).json({
+        success: false,
+        message: "Project not found or you do not have permission",
+      });
+    }
+
+    console.error("Get project members error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch project members",
+    });
+  }
+}
+
+
+export async function updateProjectMemberRoleController(
+  req: Request,
+  res: Response
+) {
+  try {
+    const userId = res.locals.auth?.userId;
+    const projectId = req.params.projectId;
+    const memberId = req.params.memberId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
+    if (
+      typeof projectId !== "string" ||
+      typeof memberId !== "string"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid Project ID and Member ID are required",
+      });
+    }
+
+    const validation = updateProjectMemberRoleSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: validation.error.flatten().fieldErrors,
+      });
+    }
+
+    const updatedMember = await updateProjectMemberRole(
+      projectId,
+      userId,
+      memberId,
+      validation.data.role
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Team member role updated successfully",
+      data: updatedMember,
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "PROJECT_NOT_FOUND_OR_FORBIDDEN"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Only project admin can update member roles",
+      });
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === "MEMBER_NOT_FOUND"
+    ) {
+      return res.status(404).json({
+        success: false,
+        message: "Project member not found",
+      });
+    }
+
+    console.error("Update project member role error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update team member role",
+    });
+  }
+}
+
+export async function removeProjectMemberController(
+  req: Request,
+  res: Response
+) {
+  try {
+    const userId = res.locals.auth?.userId;
+    const projectId = req.params.projectId;
+    const memberId = req.params.memberId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
+    if (
+      typeof projectId !== "string" ||
+      typeof memberId !== "string"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid Project ID and Member ID are required",
+      });
+    }
+
+    await removeProjectMember(projectId, userId, memberId);
+
+    return res.status(200).json({
+      success: true,
+      message: "Team member removed successfully",
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "PROJECT_NOT_FOUND_OR_FORBIDDEN"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Only project admin can remove members",
+      });
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === "MEMBER_NOT_FOUND"
+    ) {
+      return res.status(404).json({
+        success: false,
+        message: "Project member not found",
+      });
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === "CANNOT_REMOVE_SELF"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "You cannot remove yourself from the project",
+      });
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === "CANNOT_REMOVE_PROJECT_ADMIN"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Project admin cannot be removed",
+      });
+    }
+
+    console.error("Remove project member error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to remove team member",
     });
   }
 }

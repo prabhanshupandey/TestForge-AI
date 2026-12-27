@@ -43,3 +43,9 @@ export const addProjectMemberSchema = z.object({
     message: "Role must be QA or DEVELOPER",
   }),
 });
+
+export const updateProjectMemberRoleSchema = z.object({
+  role: z.enum(["QA", "DEVELOPER"], {
+    message: "Role must be QA or DEVELOPER",
+  }),
+});

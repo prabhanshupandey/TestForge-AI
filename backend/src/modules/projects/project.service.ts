@@ -216,3 +216,152 @@ export async function addProjectMember(
 
   return member;
 }
+
+export async function getProjectMembers(
+  projectId: string,
+  userId: string
+) {
+  // Check whether user belongs to this project
+  const membership = await prisma.projectMember.findFirst({
+    where: {
+      projectId,
+      userId,
+    },
+  });
+
+  if (!membership) {
+    throw new Error("PROJECT_NOT_FOUND_OR_FORBIDDEN");
+  }
+
+  // Fetch all project members
+  const members = await prisma.projectMember.findMany({
+    where: {
+      projectId,
+    },
+    select: {
+      id: true,
+      projectId: true,
+      userId: true,
+      role: true,
+      createdAt: true,
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "asc",
+    },
+  });
+
+  return members;
+}
+
+
+
+export async function updateProjectMemberRole(
+  projectId: string,
+  adminId: string,
+  memberId: string,
+  role: "QA" | "DEVELOPER"
+) {
+  // Check whether requester is project ADMIN
+  const adminMembership = await prisma.projectMember.findFirst({
+    where: {
+      projectId,
+      userId: adminId,
+      role: "ADMIN",
+    },
+  });
+
+  if (!adminMembership) {
+    throw new Error("PROJECT_NOT_FOUND_OR_FORBIDDEN");
+  }
+
+  // Check whether target member exists in this project
+  const member = await prisma.projectMember.findFirst({
+    where: {
+      id: memberId,
+      projectId,
+    },
+  });
+
+  if (!member) {
+    throw new Error("MEMBER_NOT_FOUND");
+  }
+
+  // Update member role
+  const updatedMember = await prisma.projectMember.update({
+    where: {
+      id: memberId,
+    },
+    data: {
+      role,
+    },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+    },
+  });
+
+  return updatedMember;
+}
+
+
+export async function removeProjectMember(
+  projectId: string,
+  adminId: string,
+  memberId: string
+) {
+  // Check whether requester is project ADMIN
+  const adminMembership = await prisma.projectMember.findFirst({
+    where: {
+      projectId,
+      userId: adminId,
+      role: "ADMIN",
+    },
+  });
+
+  if (!adminMembership) {
+    throw new Error("PROJECT_NOT_FOUND_OR_FORBIDDEN");
+  }
+
+  // Find target member
+  const member = await prisma.projectMember.findFirst({
+    where: {
+      id: memberId,
+      projectId,
+    },
+  });
+
+  if (!member) {
+    throw new Error("MEMBER_NOT_FOUND");
+  }
+
+  // Prevent admin from removing themselves
+  if (member.userId === adminId) {
+    throw new Error("CANNOT_REMOVE_SELF");
+  }
+
+  // Prevent removing another project ADMIN
+  if (member.role === "ADMIN") {
+    throw new Error("CANNOT_REMOVE_PROJECT_ADMIN");
+  }
+
+  // Remove member from project
+  await prisma.projectMember.delete({
+    where: {
+      id: memberId,
+    },
+  });
+
+  return true;
+}
