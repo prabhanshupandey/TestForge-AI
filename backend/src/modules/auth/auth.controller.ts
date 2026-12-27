@@ -1,6 +1,10 @@
 import type { Request, Response } from "express";
 import { loginSchema, registerSchema } from "./auth.validation.js";
-import { loginUser, registerUser } from "./auth.service.js";
+import {
+  loginUser,
+  registerUser,
+  getCurrentUser,
+} from "./auth.service.js";
 
 export async function register(
   req: Request,
@@ -76,6 +80,41 @@ export async function login(
     return res.status(500).json({
       success: false,
       message: "Login failed",
+    });
+  }
+}
+
+
+export async function getMe(
+  req: Request,
+  res: Response
+) {
+  try {
+    const auth = res.locals.auth as {
+      userId: string;
+      role: string;
+    };
+
+    const user = await getCurrentUser(auth.userId);
+
+    return res.status(200).json({
+      success: true,
+      message: "Authenticated user",
+      user,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "USER_NOT_FOUND") {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    console.error("Get current user error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch user",
     });
   }
 }

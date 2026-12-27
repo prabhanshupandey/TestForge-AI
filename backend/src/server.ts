@@ -5,6 +5,7 @@ import helmet from "helmet";
 import dotenv from "dotenv";
 import authRoutes from "./modules/auth/auth.routes.js";
 import projectRoutes from "./modules/projects/project.routes.js";
+import requirementRoutes from "./modules/requirements/requirement.routes.js";
 dotenv.config();
 
 const app = express();
@@ -42,3 +43,6 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`TestForge AI Backend running on port ${PORT}`);
 });
+
+app.use("/api/projects", projectRoutes);
+app.use("/api", requirementRoutes);
